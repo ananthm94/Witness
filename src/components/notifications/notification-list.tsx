@@ -15,11 +15,11 @@ interface NotificationListProps {
 
 function getNotificationLink(notification: Notification): string {
   const data = notification.data as Record<string, string>;
+  if (notification.type === "witness_invite" && data.invite_code) {
+    return `/invite/${data.invite_code}`;
+  }
   if (data.commitment_id) {
     return `/commitment/${data.commitment_id}`;
-  }
-  if (data.invite_code) {
-    return `/invite/${data.invite_code}`;
   }
   return "/home";
 }

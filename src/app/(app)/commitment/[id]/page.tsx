@@ -7,6 +7,7 @@ import { UpdateForm } from "@/components/updates/update-form";
 import { UpdateTimeline } from "@/components/updates/update-timeline";
 import { WitnessBadge } from "@/components/witness/witness-badge";
 import { InviteDialog } from "@/components/witness/invite-dialog";
+import { InviteAcceptBanner } from "@/components/witness/invite-accept-banner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { differenceInDays, parseISO, format } from "date-fns";
 import type { Commitment, CommitmentUpdateWithReactions, WitnessWithProfile } from "@/lib/types";
@@ -51,6 +52,28 @@ export default async function CommitmentDetailPage({ params }: PageProps) {
 
   const isWitness = witness?.witness_user_id === user.id;
 
+  // Check if current user has a pending invite for this commitment
+  const { data: pendingInvite } = !isOwner
+    ? await supabase
+        .from("witness_invites")
+        .select("invite_code")
+        .eq("commitment_id", id)
+        .eq("invitee_id", user.id)
+        .eq("status", "pending")
+        .single()
+    : { data: null };
+
+  // Fetch owner profile for the invite banner
+  let ownerUsername = "Someone";
+  if (pendingInvite) {
+    const { data: ownerProfile } = await supabase
+      .from("profiles")
+      .select("username")
+      .eq("id", typedCommitment.user_id)
+      .single();
+    if (ownerProfile) ownerUsername = ownerProfile.username;
+  }
+
   const daysElapsed = Math.min(
     differenceInDays(new Date(), parseISO(typedCommitment.start_date)) + 1,
     typedCommitment.duration_days
@@ -66,6 +89,14 @@ export default async function CommitmentDetailPage({ params }: PageProps) {
 
   return (
     <div className="space-y-4">
+      {/* Pending invite banner */}
+      {pendingInvite && (
+        <InviteAcceptBanner
+          inviteCode={pendingInvite.invite_code}
+          ownerUsername={ownerUsername}
+        />
+      )}
+
       {/* Header card */}
       <Card>
         <CardHeader>
